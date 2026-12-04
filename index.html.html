@@ -1,0 +1,110 @@
+<html lang="en"><head><style>
+@font-face {
+  font-family: "Optimistic";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/OptimisticAI_VF_Optimized.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Optimistic Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/OptimisticMono_W_TextRegular.woff2") format("woff2");
+}
+:where(html) {
+  font-family: "Optimistic", system-ui, sans-serif;
+}
+:where(code, pre, kbd, samp) {
+  font-family: "Optimistic Mono", ui-monospace, monospace;
+}
+</style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0f1e">
+<title>Forex Agent</title>
+<style>
+*{box-sizing:border-box} body{margin:0;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;background:#0a0f1e;color:#fff}
+header{padding:16px 16px 8px;display:flex;justify-content:space-between;align-items:center}
+.badge{font-size:12px;padding:6px 10px;border-radius:999px;background:#1a2340}
+.badge.on{background:#0f5132;color:#7CFFB2}.badge.off{background:#5a1a1a;color:#ffb3b3}
+.card{background:#121a33;border:1px solid #22305a;border-radius:16px;padding:16px;margin:12px}
+h1{font-size:22px;margin:0} h2{font-size:16px;margin:0 0 8px} p{color:#aab4d6;font-size:13px;line-height:1.5}
+.big{font-size:32px;font-weight:800} .row{display:flex;gap:10px} .row>*{flex:1}
+label{font-size:12px;color:#aab4d6;display:block;margin:12px 0 6px}
+input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #2a3a6a;background:#0a0f1e;color:#fff;font-size:15px}
+button{width:100%;padding:14px;border:0;border-radius:12px;font-weight:700;font-size:16px;cursor:pointer}
+.btn-green{background:#00c853;color:#000}.btn-dark{background:#22305a;color:#fff}.btn-red{background:#e53935;color:#fff}
+.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0a0f1e;border-top:1px solid #22305a;padding:10px 10px 22px}
+.tabs button{background:transparent;color:#aab4d6;font-size:13px}.tabs button.active{color:#fff;background:#22305a}
+.page{display:none;padding-bottom:110px}.page.active{display:block}
+.stat{background:#0a0f1e;border:1px solid #22305a;border-radius:12px;padding:12px;text-align:center}
+.stat b{font-size:20px;display:block}.stat span{font-size:11px;color:#aab4d6}
+.log{font-size:12px;background:#00000055;border-radius:10px;padding:10px;max-height:180px;overflow:auto;white-space:pre-wrap}
+.small{font-size:11px;color:#aab4d6}
+</style>
+</head>
+<body>
+<header><div><h1>Forex Agent</h1><div class="small">GitHub Pages • No Meta restrictions • Safari / Home Screen</div></div><div id="connBadge" class="badge off">● DISCONNECTED</div></header>
+
+<div id="home" class="page active">
+  <div class="card"><div class="small">LIVE PRICE • XAUUSD</div><div class="big" id="price">--</div><div class="small" id="priceTime">Waiting for connection...</div></div>
+  <div class="card"><div class="row"><div class="stat"><b id="bal">$100.00</b><span>DEMO BALANCE</span></div><div class="stat"><b id="trades">0 / 10</b><span>TRADES TODAY</span></div></div>
+  <div class="row" style="margin-top:10px"><div class="stat"><b id="pnl">$0.00</b><span>TODAY P&amp;L</span></div><div class="stat"><b id="botState">STOPPED</b><span>BOT</span></div></div></div>
+  <div class="card"><h2>Bot Control</h2><p>Keep this tab open + screen on while trading. Safari pauses WebSockets when you lock / switch apps — that's normal protection.</p>
+  <button id="startBtn" class="btn-green" onclick="startBot()">▶ START BOT</button>
+  <button class="btn-red" style="margin-top:10px" onclick="stopBot()">■ STOP BOT</button>
+  <p class="small" id="botMsg">Bot is stopped. Connect first in Settings.</p></div>
+  <div class="card"><h2>Log</h2><div class="log" id="log">Ready.\n</div></div>
+</div>
+
+<div id="settings" class="page">
+  <div class="card"><h2>Deriv Connection</h2>
+  <label>Deriv App ID</label><input id="appId" placeholder="e.g. 358XX or 12345 for test" value="12345">
+  <label>Deriv API Token (DEMO)</label><input id="token" type="password" placeholder="Paste DEMO token — Trade + Read">
+  <label>Symbol</label><select id="symbol"><option value="frxXAUUSD">XAUUSD — Gold</option><option value="frxEURUSD">EURUSD</option><option value="frxGBPUSD">GBPUSD</option><option value="frxUSDJPY">USDJPY</option></select>
+  <button class="btn-green" style="margin-top:14px" onclick="connect()">Connect to Deriv</button>
+  <p class="small" id="connMsg">Use DEMO token only for testing. Get token: app.deriv.com → Profile → Settings → API Token.</p>
+  <button class="btn-dark" style="margin-top:8px" onclick="saveSettings()">Save Settings</button></div>
+  <div class="card"><h2>Goals</h2><label>Daily Profit Goal ($)</label><input id="profitGoal" type="number" value="10"><label>Daily Loss Limit ($)</label><input id="lossLimit" type="number" value="10"><label>Max Trades / Day</label><input id="maxTrades" type="number" value="10"><button class="btn-dark" style="margin-top:12px" onclick="saveSettings()">Save Goals</button></div>
+  <div class="card"><h2>How to install as App</h2><p><b>iPhone Safari:</b> Share → Add to Home Screen → Open from Home Screen. It runs fullscreen, no Meta browser, WebSockets stay open.<br><br><b>GitHub:</b> Upload this file as <b>index.html</b> → Settings → Pages → Deploy from branch → Open your https://username.github.io/forex-agent/ link in Safari.</p></div>
+</div>
+
+<div id="journal" class="page"><div class="card"><h2>Journal</h2><p>Trades will appear here after you START in Safari. Demo only — no real money until you switch to a Real token + your own App ID.</p><div class="log" id="journalLog">No trades yet.</div></div></div>
+
+<nav class="tabs"><button class="active" onclick="show('home',this)">Home</button><button onclick="show('settings',this)">Settings</button><button onclick="show('journal',this)">Journal</button></nav>
+<script>
+let ws=null, balance=100, trades=0, pnl=0, running=false, authorized=false;
+function show(id,btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));btn.classList.add('active')}
+function log(m){const el=document.getElementById('log');el.textContent+=new Date().toLocaleTimeString()+' - '+m+'\n';el.scrollTop=el.scrollHeight}
+function saveSettings(){localStorage.setItem('fa_appId',document.getElementById('appId').value);localStorage.setItem('fa_token',document.getElementById('token').value);localStorage.setItem('fa_symbol',document.getElementById('symbol').value);localStorage.setItem('fa_profit',document.getElementById('profitGoal').value);localStorage.setItem('fa_loss',document.getElementById('lossLimit').value);localStorage.setItem('fa_max',document.getElementById('maxTrades').value);log('Settings saved.');alert('Saved ✓')}
+function load(){const g=k=>localStorage.getItem(k);if(g('fa_appId'))document.getElementById('appId').value=g('fa_appId');if(g('fa_token'))document.getElementById('token').value=g('fa_token');if(g('fa_symbol'))document.getElementById('symbol').value=g('fa_symbol');if(g('fa_profit'))document.getElementById('profitGoal').value=g('fa_profit');if(g('fa_loss'))document.getElementById('lossLimit').value=g('fa_loss');if(g('fa_max'))document.getElementById('maxTrades').value=g('fa_max')}
+load();
+function connect(){
+  const appId=document.getElementById('appId').value.trim();
+  const token=document.getElementById('token').value.trim();
+  const symbol=document.getElementById('symbol').value;
+  if(!appId||!token){alert('Paste App ID + API Token first');return}
+  saveSettings();
+  log('Connecting to Deriv... App ID '+appId);
+  if(ws) ws.close();
+  ws=new WebSocket('wss://ws.derivws.com/websockets/v3?app_id='+encodeURIComponent(appId));
+  ws.onopen=()=>{log('WebSocket open. Authorizing...');ws.send(JSON.stringify({authorize:token}))};
+  ws.onmessage=(e)=>{const d=JSON.parse(e.data);if(d.error){log('Error: '+d.error.message);document.getElementById('connMsg').textContent='❌ '+d.error.message;return}
+    if(d.msg_type==='authorize'){authorized=true;document.getElementById('connBadge').textContent='● CONNECTED';document.getElementById('connBadge').className='badge on';document.getElementById('connMsg').textContent='✅ Authorized! Subscribing to '+symbol;log('✅ Authorized as '+d.authorize.loginid);ws.send(JSON.stringify({ticks:symbol}))}
+    if(d.msg_type==='tick'){document.getElementById('price').textContent='$'+Number(d.tick.quote).toFixed(2);document.getElementById('priceTime').textContent='Live • '+new Date(d.tick.epoch*1000).toLocaleTimeString()}
+  };
+  ws.onerror=()=>log('Connection failed. Check internet / token.');
+  ws.onclose=()=>{document.getElementById('connBadge').textContent='● DISCONNECTED';document.getElementById('connBadge').className='badge off';log('Disconnected.')};
+}
+function startBot(){if(!authorized){alert('Connect to Deriv first in Settings');show('settings',document.querySelectorAll('.tabs button')[1]);return}running=true;document.getElementById('botState').textContent='RUNNING';document.getElementById('botMsg').textContent='Bot running in this tab. Keep Safari open + screen on.';log('▶ BOT STARTED (Demo monitor mode)');alert('Bot started — watching live price in this Safari tab.')}
+function stopBot(){running=false;document.getElementById('botState').textContent='STOPPED';document.getElementById('botMsg').textContent='Bot stopped.';log('■ BOT STOPPED')}
+// Keep screen awake when available
+if('wakeLock' in navigator){document.addEventListener('visibilitychange',async()=>{if(!document.hidden){try{await navigator.wakeLock.request('screen')}catch(e){}}})}
+</script>
+<script>(function(){var loc=location.href.replace(/#.*$/,"");var ATTR_NAMES=["data-product-id","data-productid","data-product_id","product-id","productid","product_id","data-source-entity-id","source-entity-id","source_entity_id","data-product","data-metadata","data-meta"];var DATASET_KEYS=["productId","productid","product_id","sourceEntityId","sourceentityid","source_entity_id","product","metadata","meta"];function readProductId(value){if(typeof value!=="string"||value.length===0)return null;if(/^[0-9]{6,}$/.test(value))return value;var match=value.match(/(?:product(?:_|-)?id|source(?:_|-)?entity(?:_|-)?id)["'=:\s]+([0-9]{6,})/i);return match?match[1]:null}function extractProductId(start){for(var node=start;node&&node!==document.body;node=node.parentElement){for(var i=0;i<ATTR_NAMES.length;i++){var attrValue=node.getAttribute&&node.getAttribute(ATTR_NAMES[i]);var attrProductId=readProductId(attrValue);if(attrProductId)return attrProductId}var dataset=node.dataset||null;if(dataset){for(var j=0;j<DATASET_KEYS.length;j++){var dataValue=dataset[DATASET_KEYS[j]];var dataProductId=readProductId(dataValue);if(dataProductId)return dataProductId}}}return null}function isInlineMediaSlotElement(node){return !!(node&&node.getAttribute&&node.getAttribute("data-clippy-inline-media-slot")!==null)}function findInlineMediaSlot(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(isInlineMediaSlotElement(node))return node}return null}function readInlineMediaUrl(node){if(!node)return null;return node.getAttribute&&((node.getAttribute("data-clippy-inline-media-url")||node.getAttribute("data-url")||node.getAttribute("data_url")))||node.href||null}function stripHash(url){return String(url).replace(/#.*$/,"")}function urlsMatch(a,b){if(!a||!b)return false;try{return stripHash(new URL(a,loc).href)===stripHash(new URL(b,loc).href)}catch(_){return stripHash(a)===stripHash(b)}}function isFirstPartyReelUrl(value){try{var url=new URL(value,loc);if(url.protocol!=="https:")return false;var host=url.hostname.toLowerCase();var supported=host==="instagram.com"||host.endsWith(".instagram.com")||host==="facebook.com"||host.endsWith(".facebook.com");return supported&&/\/reels?\//i.test(url.pathname)}catch(_){return false}}function isInlineMediaUrlClick(node,href){var slot=findInlineMediaSlot(node);if(!slot)return false;var slotUrl=readInlineMediaUrl(slot);if(slotUrl)return urlsMatch(href,slotUrl);return isFirstPartyReelUrl(href)}function findDataHref(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(node.getAttribute){var href=node.getAttribute("data-href")||node.getAttribute("data-url");if(href)return{href:href,node:node}}}return null}var nativeOpen=window.open;window.open=function(url){if(parent!==window&&typeof url==="string"&&/^https?:\/\//.test(url)){parent.postMessage({type:"ecto:usercontent-link-click",href:url},"*");return null}return nativeOpen?nativeOpen.apply(window,arguments):null};document.addEventListener("click",function(e){var target=e.target instanceof Element?e.target:null;if(!target)return;if(parent===window)return;var a=target.closest?target.closest("a[href]"):null;if(a&&a.href&&/^https?:\/\//.test(a.href)&&a.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(a,a.href))return;var productId=extractProductId(target)||extractProductId(a);if(productId){e.preventDefault();parent.postMessage({type:"ecto-artifact-link-click",productId:productId},"*");return}e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:a.href},"*");return}var dataHref=findDataHref(target);if(dataHref&&/^https?:\/\//.test(dataHref.href)&&dataHref.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(dataHref.node,dataHref.href))return;e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:dataHref.href},"*")}},true)})();</script><script>(function(){var FOCUS_TYPE="ecto:artifact-focus-request";var CLOSE_TYPE="ecto:artifact-close-request";function focusArtifactDocument(){var body=document.body;if(!body)return;try{window.focus();}catch(e){}if(!body.hasAttribute("tabindex"))body.setAttribute("tabindex","-1");try{body.focus({preventScroll:true});}catch(e){try{body.focus();}catch(e2){}}}window.addEventListener("message",function(event){if(event.source!==window.parent)return;var data=event.data;if(!data||typeof data!=="object"||data.type!==FOCUS_TYPE)return;if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",focusArtifactDocument,{once:true});return;}focusArtifactDocument();});window.addEventListener("keydown",function(event){if(event.key!=="Escape")return;window.setTimeout(function(){if(event.defaultPrevented)return;window.parent.postMessage({type:CLOSE_TYPE},"*");},0);});})();</script>
+
+</body></html>
